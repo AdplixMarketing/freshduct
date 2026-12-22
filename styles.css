@@ -257,6 +257,11 @@ p{text-wrap:pretty}
 .fields .btn{width:100%}
 .done{padding:28px;border-radius:var(--r);background:var(--mist)}
 .done p{margin-top:10px}
+.done:focus{outline:none}
+.form-msg:not(:empty){margin-top:14px;padding:14px 16px;border-radius:var(--r);background:var(--mist)}
+.form-msg.bad{background:#fdecea;color:#7a1f14}
+.form-msg.bad a{color:inherit}
+.btn[aria-disabled="true"]{opacity:.7;cursor:progress}
 
 /* Legal pages */
 .legal h2{font-size:1.5rem;margin:40px 0 12px}

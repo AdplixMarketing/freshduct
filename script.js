@@ -39,12 +39,58 @@ if (wipe) {
   }
 }
 
-/* The quote form returns here with ?submitted=true */
-if (new URLSearchParams(window.location.search).get('submitted') === 'true') {
-  const form = document.querySelector('#quote-form');
-  const done = document.querySelector('.done');
-  if (form && done) {
+/* Quote form: send in the background so the visitor always sees what happened.
+   Without JavaScript it still posts normally and returns with ?submitted=true */
+const form = document.querySelector('#quote-form');
+const done = document.querySelector('.done');
+if (form && done) {
+  const btn = form.querySelector('[type="submit"]');
+  const msg = form.querySelector('.form-msg');
+  const label = btn.textContent;
+  const call = ' <a class="nowrap" href="tel:+18152771144">(815) 277-1144</a>';
+  const thanks = () => {
     form.hidden = true;
     done.hidden = false;
-  }
+    done.focus({ preventScroll: true });
+    done.scrollIntoView({ block: 'center' });
+  };
+  if (new URLSearchParams(window.location.search).get('submitted') === 'true') thanks();
+
+  let sending = false;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (sending) return;
+    sending = true;
+    btn.setAttribute('aria-disabled', 'true');
+    btn.textContent = 'Sending...';
+    msg.className = 'form-msg';
+    msg.textContent = '';
+
+    /* The email often goes out before the form service answers. */
+    const slow = setTimeout(() => {
+      btn.textContent = 'Sent, waiting for confirmation';
+      msg.innerHTML = 'Your request was sent, but the confirmation is slow to come back. You do not need to send it again. If you do not hear from us, call' + call + '.';
+    }, 10000);
+
+    try {
+      const res = await fetch(form.action.replace('formsubmit.co/', 'formsubmit.co/ajax/'), {
+        method: 'POST',
+        headers: { Accept: 'application/json' },
+        body: new FormData(form),
+      });
+      const data = await res.json();
+      if (!res.ok || String(data.success) !== 'true') throw new Error(data.message || res.status);
+      form.reset();
+      thanks();
+    } catch (err) {
+      console.error('Quote form:', err);
+      btn.textContent = label;
+      btn.removeAttribute('aria-disabled');
+      msg.className = 'form-msg bad';
+      msg.innerHTML = 'We could not confirm that your request went through. Please call' + call + ' or try again.';
+      sending = false;
+    } finally {
+      clearTimeout(slow);
+    }
+  });
 }
